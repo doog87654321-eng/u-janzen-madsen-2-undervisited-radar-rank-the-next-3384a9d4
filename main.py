@@ -35,6 +35,17 @@ Pick rule (tuned by leave-one-case-out on the practice snapshots):
   * otherwise list every game with probability >= 0.30, best first,
     at most 10. Listing extra low-probability games only dilutes the
     score, so the list stops at the threshold.
+  * plausibility veto: an established game (released more than 4 days
+    ago) is dropped from the list when its own trend line cannot reach
+    100,000 visits in 30 days -- its current visits plus the integral
+    of its median last-7-days rate growing at its despiked 7-day log
+    slope. The model's level features overrate slow, already-large
+    games (in the practice data the wrong top pick of both quiet weeks
+    was such a game, projecting to only ~51k/~86k); the veto removes
+    them while leaving the ranking itself untouched. Fresh launches
+    (<= 4 days) are exempt: their 7-day median is 0 by construction,
+    so no projection exists for them, and the model's new-launch terms
+    judge them instead.
 
 Only the Python standard library is used. No network, no randomness:
 the output is a deterministic function of the input file.
@@ -111,6 +122,21 @@ def log_slope(values):
     return sum((x - xm) * (y - ym) for x, y in zip(range(n), ys)) / den
 
 
+def projected_visits(game):
+    """Total visits 30 days out implied by the game's own trend: its
+    current visits plus the integral of its median last-7-days daily
+    rate growing at its despiked 7-day log slope (capped at 0.25/day,
+    floored at 0, as in the capped slope feature). A flat game projects
+    to visits + 30 * median rate; a growing game compounds. Used only
+    by the plausibility veto in rank_games."""
+    daily = game["daily_visits"]
+    med7 = median(daily[-7:])
+    slope = min(log_slope(despike(daily[-7:])), 0.25)
+    if slope <= 0:
+        return game["visits"] + med7 * 30.0
+    return game["visits"] + med7 * (math.exp(slope * 30.0) - 1.0) / slope
+
+
 def week_medians(eligible):
     """Snapshot medians the per-game features are judged against:
     median despiked 7-day slope and median log recent level."""
@@ -177,6 +203,7 @@ def rank_games(snapshot):
     if not eligible:
         return []
     med_slope, med_level = week_medians(eligible)
+    by_id = {g["id"]: g for g in eligible}
     scored = [
         (breakout_probability(g, med_slope, med_level), g["id"])
         for g in eligible
@@ -184,7 +211,22 @@ def rank_games(snapshot):
     scored.sort(key=lambda item: (-item[0], item[1]))
     if not scored or scored[0][0] < EMPTY_TOP_PROB:
         return []
-    return [gid for prob, gid in scored if prob >= PICK_PROB][:MAX_PICKS]
+    picked = []
+    for prob, gid in scored:
+        if prob < PICK_PROB:
+            break
+        game = by_id[gid]
+        # Plausibility veto (established games only): a game whose own
+        # trend line cannot reach 100k in 30 days cannot break out, no
+        # matter how high the model scores its level. Fresh launches
+        # are exempt -- their median recent rate is 0 by construction.
+        if (game["days_since_release"] > 4
+                and projected_visits(game) < BREAKOUT_VISITS):
+            continue
+        picked.append(gid)
+        if len(picked) >= MAX_PICKS:
+            break
+    return picked
 
 
 def main():
