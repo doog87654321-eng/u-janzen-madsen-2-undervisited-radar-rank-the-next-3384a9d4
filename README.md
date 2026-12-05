@@ -22,14 +22,14 @@ A [make.fun](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-t
 
 ## Local results (dev examples)
 
-Leave-one-case-out on the 13 public examples: **92 / 100 points** — ex1 and 11 of the 12 practice snapshots pass at their bars, including all three no-breakout weeks (empty lists). Mean score 0.71 across the examples. The shipped weights scored on the dev examples directly (grade-local): **84 / 100 points**, 11 of 13 pass — the two quiet weeks p01 and p02 now pass after the veto; only p04 and p06 fail there, both just under the bar (0.34 / 0.39).
+Leave-one-case-out on the 13 public examples: **92 / 100 points** — ex1 and 11 of the 12 practice snapshots pass at their bars, including all three no-breakout weeks (empty lists). Mean score 0.71 across the examples. The shipped weights scored on the dev examples directly (grade-local): **92 / 100 points**, 12 of 13 pass — only p01 fails, at 0.39, where the 0.29 threshold admits a fourth pick that dilutes it just under the bar.
 
 ## 2026-12-05 fix (resubmission)
 
 The first entry was refused on `thinking_revised` only: `main.py` had been written in a single message. This revision was built in two recorded steps and re-validated after each:
 
 1. **Projection veto** (`projected_visits` + the veto in `rank_games`): established games whose own despiked trend line cannot reach 100k in 30 days are dropped from the pick list; launches ≤ 4 days old are exempt. Leave-one-case-out: 84 → 92 points, mean DCG 0.643 → 0.682; grade-local: 68 → 84 points (p01 0.21 → 0.47, p02 0.39 → 0.61).
-2. **Pick threshold 0.30 → 0.29**: the leave-one-case-out sweep favours 0.29 over 0.30 at the same 92 points (mean DCG 0.682 → 0.705); the veto threshold 100k sits on a plateau — 90k–100k all give 92 leave-one-case-out points, 105k drops to 84 — and 100k is the breakout definition itself, not a fitted number.
+2. **Pick threshold 0.30 → 0.29**: the leave-one-case-out sweep favours 0.29 over 0.30 at the same 92 points (mean DCG 0.682 → 0.705); on the dev examples directly it moves grade-local 84 → 92 (p04 0.34 → 0.47 and p06 0.39 → 0.49 pass, while p01 0.47 → 0.39 fails on a diluting fourth pick). The veto threshold 100k sits on a plateau — 90k–100k all give 92 leave-one-case-out points, 105k drops to 84 — and 100k is the breakout definition itself, not a fitted number.
 
 Directions tried and rejected on leave-one-case-out evidence: lowering the pick threshold to 0.28 without the veto (76 points), gating the too-steep flag for fresh launches (76), and adding smoothed-slope/consistency features (76 points, and a 0.01-wide empty-list band — too fragile).
 
