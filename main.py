@@ -32,7 +32,7 @@ Pick rule (tuned by leave-one-case-out on the practice snapshots):
   * if the single best game's breakout probability is below 0.49, the
     week looks like a no-breakout week, so output an empty list (in a
     no-breakout week any pick scores 0, an empty list scores 1);
-  * otherwise list every game with probability >= 0.30, best first,
+  * otherwise list every game with probability >= 0.29, best first,
     at most 10. Listing extra low-probability games only dilutes the
     score, so the list stops at the threshold.
   * plausibility veto: an established game (released more than 4 days
@@ -79,7 +79,7 @@ SD = [
 ]
 
 EMPTY_TOP_PROB = 0.49   # below this, the week reads as no-breakout: []
-PICK_PROB = 0.30        # minimum probability for a game to be listed
+PICK_PROB = 0.29        # minimum probability for a game to be listed
 MAX_PICKS = 10
 ELIGIBLE_VISITS = 25000
 BREAKOUT_VISITS = 100000
